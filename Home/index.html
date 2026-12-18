@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teen Patti Virtual Club</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+<div class="container" id="loginView" style="max-width:440px; margin-top:60px;">
+    <h1>Teen Patti Virtual Club</h1>
+    <p>Admin dwara di gayi User ID aur Password se login karein:</p>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()" style="width:100%;">Login</button>
+    <p id="loginErr" style="color: #ff6b6b;"></p>
+</div>
+<div class="container" id="appView" style="display:none;">
+    <div class="flex">
+        <div>
+            <h2>Welcome, <span id="userName"></span></h2>
+            <p>Virtual Coins Balance: <strong id="userCoins" style="color:#ffd700; font-size:18px;">0</strong> Coins</p>
+        </div>
+        <div>
+            <button onclick="showSection('lobby')">Lobby</button>
+            <button onclick="showSection('history'); loadHistory();">Game History</button>
+            <button onclick="showSection('coinsLog'); loadCoinsLog();">Coins Log</button>
+            <button onclick="logout()" class="btn-danger">Logout</button>
+        </div>
+    </div>
+    <div id="lobbySection">
+        <div class="card-box">
+            <h3>1. Dosto Ke Liye Table Banayein (Invite Code)</h3>
+            <input type="text" id="tableName" placeholder="Table ka naam (e.g. Dost VIP Table)">
+            <input type="number" id="bootAmount" placeholder="Boot Coins" value="100" min="10">
+            <button onclick="createTable()">Create Table & Get Code</button>
+            <p id="createdCode" style="color:#4ade80; font-weight:bold;"></p>
+        </div>
+        <div class="card-box">
+            <h3>2. Table Code Se Join Karein</h3>
+            <input type="text" id="joinCode" placeholder="6-letter Table Code daalein">
+            <button onclick="joinTable()">Join Table</button>
+        </div>
+        <div class="card-box">
+            <h3>3. Live Tournaments (Admin Controlled)</h3>
+            <div id="tournamentList">Loading...</div>
+        </div>
+    </div>
+    <div id="gameSection" style="display:none;" class="card-box">
+        <div class="flex">
+            <h3>Table Code: <span id="activeTableCode"></span></h3>
+            <h3>Pot: <span id="potAmount">0</span> Coins</h3>
+        </div>
+        <div id="playersList"></div>
+        <hr style="border-color:#2b6e4e;">
+        <h4>Aapke Cards:</h4>
+        <div id="myCards">Game start hone ka intezar karein...</div>
+        <div style="margin-top:15px;" class="flex">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button onclick="startGame()">Start Game</button>
+                <button onclick="placeChaal()">Chaal (+100)</button>
+                <button onclick="packHand()" class="btn-muted">Pack</button>
+                <button onclick="declareShow()">Show & Result</button>
+            </div>
+            <button onclick="showSection('lobby')" class="btn-danger">Leave Table</button>
+        </div>
+        <p id="gameLog" style="color:#ffd700; font-weight:bold; margin-top:12px;"></p>
+        <div id="revealCards" style="margin-top:8px;"></div>
+    </div>
+    <div id="historySection" style="display:none;" class="card-box">
+        <h3>My Game History</h3>
+        <table>
+            <thead><tr><th>Table</th><th>Winning Hand</th><th>Winner</th><th>Pot</th><th>Platform Charge</th><th>Date</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+        </table>
+    </div>
+    <div id="coinsLogSection" style="display:none;" class="card-box">
+        <h3>My Virtual Coins History</h3>
+        <table>
+            <thead><tr><th>Type</th><th>Coins</th><th>Details</th><th>Date</th></tr></thead>
+            <tbody id="coinsLogBody"></tbody>
+        </table>
+    </div>
+</div>
+<a id="waLink" href="https://wa.me/919876543210" target="_blank" class="whatsapp-btn">💬 WhatsApp Support</a>
+<script>
+const socket = io();
+let token = localStorage.getItem('token');
+let currentUser = null;
+let activeTable = '';
+if (token) loadMe();
+async function login() {
+    const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: username.value, password: password.value }) });
+    const data = await res.json();
+    if (data.error) return loginErr.innerText = data.error;
+    localStorage.setItem('token', data.token);
+    token = data.token;
+    if (data.user.role === 'admin') return window.location.href = '/admin.html';
+    loadMe();
+}
+async function loadMe() {
+    const res = await fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } });
+    if (!res.ok) return logout();
+    const data = await res.json();
+    currentUser = data.user;
+    userName.innerText = currentUser.username;
+    userCoins.innerText = currentUser.coins;
+    if (data.whatsapp) waLink.href = `https://wa.me/${data.whatsapp}`;
+    loginView.style.display = 'none';
+    appView.style.display = 'block';
+    loadTournaments();
+}
+function logout() { localStorage.removeItem('token'); location.reload(); }
+function showSection(sec) {
+    lobbySection.style.display = sec === 'lobby' ? 'block' : 'none';
+    gameSection.style.display = sec === 'game' ? 'block' : 'none';
+    historySection.style.display = sec === 'history' ? 'block' : 'none';
+    coinsLogSection.style.display = sec === 'coinsLog' ? 'block' : 'none';
+}
+async function createTable() {
+    const res = await fetch('/api/tables/create', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ name: tableName.value, boot_amount: bootAmount.value }) });
+    const data = await res.json();
+    if (data.error) return alert(data.error);
+    createdCode.innerText = `Table ban gaya! Invite Code: ${data.code} (Boot: ${data.boot_amount} Coins, Charge: ${data.charge_percent}%)`;
+    joinCode.value = data.code;
+}
+function joinTable() {
+    if (!joinCode.value) return alert('Table code daalein');
+    activeTable = joinCode.value.trim().toUpperCase();
+    activeTableCode.innerText = activeTable;
+    revealCards.innerHTML = '';
+    socket.emit('join_table', { tableCode: activeTable, username: currentUser.username, bootAmount: bootAmount.value });
+    showSection('game');
+}
+function startGame() { revealCards.innerHTML = ''; socket.emit('start_game', { tableCode: activeTable }); }
+function placeChaal() { socket.emit('place_chaal', { tableCode: activeTable, username: currentUser.username, amount: 100 }); }
+function packHand() { socket.emit('pack_hand', { tableCode: activeTable, username: currentUser.username }); }
+function declareShow() { socket.emit('declare_show', { tableCode: activeTable }); }
+socket.on('table_update', (data) => {
+    potAmount.innerText = data.pot;
+    const pHtml = data.players.map(p => `${p.username}${p.packed ? ' (Packed)' : ''}`).join(', ');
+    playersList.innerHTML = `<strong>Players:</strong> ${pHtml} &nbsp;|&nbsp; <strong>Boot:</strong> ${data.boot} Coins`;
+    if (data.lastAction) gameLog.innerText = data.lastAction;
+});
+socket.on('your_cards', (cards) => { myCards.innerHTML = cards.map(c => `<span class="playing-card">${c}</span>`).join(''); });
+socket.on('game_over', (data) => {
+    gameLog.innerText = `Winner: ${data.winner} (${data.handRank}) ne jeete ${data.amount} Coins! (Platform Charge: ${data.charge} Coins / ${data.chargePercent}%)`;
+    revealCards.innerHTML = '<strong>All Show Cards:</strong> ' + (data.allCards || []).map(p => `<div style="margin-top:6px;">${p.username}: ${(p.cards || []).map(c => `<span class="playing-card">${c}</span>`).join('')}</div>`).join('');
+    loadMe();
+});
+socket.on('error_msg', (msg) => alert(msg));
+async function loadTournaments() {
+    const res = await fetch('/api/tournaments', { headers: { Authorization: 'Bearer ' + token } });
+    const list = await res.json();
+    tournamentList.innerHTML = list.map(t => `<div class="flex" style="border-bottom:1px solid #2b6e4e; padding:10px 0;"><div><strong>${t.title}</strong> <span class="${t.status === 'open' ? 'badge-open' : 'badge-other'}">${t.status.toUpperCase()}</span><br><small>Joining Fee: <b>${t.joining_fee}</b> Coins | Prize Pool: <b>${t.prize_pool}</b> Coins | Players: <b>${t.joined_count}/${t.max_players}</b></small></div>${t.status === 'open' ? `<button onclick="joinTournament(${t.id})">Join Tournament</button>` : ''}</div>`).join('') || 'Abhi koi tournament available nahi hai.';
+}
+async function joinTournament(id) {
+    const res = await fetch(`/api/tournaments/${id}/join`, { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+    const data = await res.json();
+    alert(data.message || data.error);
+    loadMe();
+}
+async function loadHistory() {
+    const res = await fetch('/api/my-history', { headers: { Authorization: 'Bearer ' + token } });
+    const rows = await res.json();
+    historyBody.innerHTML = rows.map(r => `<tr><td>${r.table_code}</td><td>${r.hand_rank || '-'}</td><td>${r.winner_username}</td><td>${r.pot_amount}</td><td>${r.charge_deducted}</td><td>${r.played_at}</td></tr>`).join('') || '<tr><td colspan="6">Koi history nahi mili</td></tr>';
+}
+async function loadCoinsLog() {
+    const res = await fetch('/api/my-coins-log', { headers: { Authorization: 'Bearer ' + token } });
+    const rows = await res.json();
+    coinsLogBody.innerHTML = rows.map(r => `<tr><td>${r.type}</td><td>${r.amount}</td><td>${r.note || ''}</td><td>${r.created_at}</td></tr>`).join('') || '<tr><td colspan="4">Koi coin transaction nahi mila</td></tr>';
+}
+</script>
+</body>
+</html>
