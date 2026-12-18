@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Teen Patti Virtual Club</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <h1>Teen Patti Virtual Club</h1>
+      <p class="sub">Mobile Club • Virtual Coins Only</p>
+      <input id="loginUser" placeholder="Username" autocomplete="username" />
+      <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password" />
+      <button class="btn-gold" onclick="login()">Login</button>
+      <a id="waLoginBtn" class="btn-wa" target="_blank" style="display:none;">WhatsApp Support</a>
+      <p id="authMsg" class="err"></p>
+    </div>
+  </div>
+
+  <div id="appScreen" class="app-wrap" style="display:none;">
+    <header class="topbar">
+      <div>
+        <div id="meName" class="me-name">Player</div>
+        <div class="coins-pill">Coins: <strong id="meCoins">0</strong></div>
+      </div>
+      <div class="top-actions">
+        <button class="chip-btn" onclick="claimBonus()">Bonus</button>
+        <button class="chip-btn" onclick="openReqModal()">+ Coins</button>
+        <button class="chip-btn" id="muteBtn" onclick="toggleMute()">SFX</button>
+        <button class="chip-btn danger" onclick="logout()">Exit</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="lobbyTab" onclick="switchTab('lobbyTab', this)">Tables</button>
+      <button class="tab" data-tab="tourTab" onclick="switchTab('tourTab', this)">Tournaments</button>
+      <button class="tab" data-tab="walletTab" onclick="switchTab('walletTab', this)">Ledger</button>
+    </nav>
+
+    <section id="lobbyTab" class="tab-panel">
+      <div class="filter-row">
+        <select id="variantFilter" onchange="renderLobby()">
+          <option value="all">All Variants</option>
+          <option value="classic">Classic</option>
+          <option value="muflis">Muflis</option>
+          <option value="ak47">AK47</option>
+          <option value="joker">Joker</option>
+        </select>
+      </div>
+      <div id="lobbyList" class="table-grid"></div>
+    </section>
+
+    <section id="tourTab" class="tab-panel" style="display:none;">
+      <div id="tourList"></div>
+    </section>
+
+    <section id="walletTab" class="tab-panel" style="display:none;">
+      <h3>Coin Requests</h3>
+      <div id="reqList"></div>
+      <h3>Recent Transactions</h3>
+      <div id="txList"></div>
+    </section>
+  </div>
+
+  <div id="tableModal" class="table-modal" style="display:none;">
+    <div class="table-top">
+      <div><strong id="tCode">TP-10</strong> <span id="tMeta"></span></div>
+      <button class="chip-btn danger" onclick="leaveTable()">Leave</button>
+    </div>
+    <div class="felt">
+      <div class="pot-box">POT: <strong id="tPot">0</strong> • Timer: <strong id="tTimer">--</strong></div>
+      <div id="seatsRing" class="seats-grid"></div>
+      <div id="chatToast" class="chat-toast"></div>
+    </div>
+    <div class="my-cards-area">
+      <div id="myCards" class="cards-row"></div>
+    </div>
+    <div class="quick-chat">
+      <button onclick="sendQuick('Chaal!')">Chaal!</button>
+      <button onclick="sendQuick('Nice Hand')">Nice Hand</button>
+      <button onclick="sendQuick('All In?')">All In?</button>
+      <button onclick="sendQuick('GG')">GG</button>
+    </div>
+    <div class="controls-bar">
+      <button class="btn-see" onclick="emitAct('action:see')">See</button>
+      <button class="btn-chaal" onclick="emitAct('action:chaal', { raise: false })">Chaal</button>
+      <button class="btn-raise" onclick="emitAct('action:chaal', { raise: true })">Raise 2x</button>
+      <button class="btn-show" onclick="emitAct('action:show')">Show</button>
+      <button class="btn-pack" onclick="emitAct('action:pack')">Pack</button>
+    </div>
+  </div>
+
+  <div id="reqModal" class="modal-backdrop" style="display:none;">
+    <div class="auth-card">
+      <h3>Request Virtual Coins</h3>
+      <input id="reqAmt" type="number" placeholder="Coins amount" min="10" value="500" />
+      <input id="reqNote" placeholder="Note (optional)" />
+      <button class="btn-gold" onclick="submitReq()">Send Request</button>
+      <button class="chip-btn" style="width:100%;margin-top:8px;" onclick="closeReqModal()">Cancel</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

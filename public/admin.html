@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Control Panel</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px; }
+    .grid4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
+    .box { background:#133827; padding:14px; border-radius:14px; margin-bottom:14px; border:1px solid rgba(255,255,255,.12); }
+    .flex { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:8px; border-bottom:1px solid rgba(255,255,255,.1); text-align:left; }
+    input, select { padding:9px; border-radius:8px; border:1px solid rgba(255,255,255,.2); background:#0b2419; color:#fff; }
+    button { padding:9px 12px; border-radius:8px; border:0; background:#f5c542; color:#111; font-weight:700; cursor:pointer; }
+    .danger { background:#d94848; color:#fff; }
+  </style>
+</head>
+<body>
+  <div id="loginBox" class="auth-wrap">
+    <div class="auth-card">
+      <h2>Admin Login</h2>
+      <input id="admUser" placeholder="Admin Username" />
+      <input id="admPass" type="password" placeholder="Password" />
+      <button class="btn-gold" onclick="admLogin()">Login</button>
+      <p id="admErr" class="err"></p>
+    </div>
+  </div>
+
+  <div id="panelBox" class="wrap" style="display:none;">
+    <div class="box flex">
+      <h2>Admin Control Panel</h2>
+      <div class="flex">
+        <button onclick="downloadBackup()">JSON Backup</button>
+        <button onclick="window.open('/','_blank')">Player App</button>
+        <button class="danger" onclick="admLogout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="grid4">
+      <div class="box"><div>Users</div><strong id="stUsers">0</strong></div>
+      <div class="box"><div>Total Coins</div><strong id="stCoins">0</strong></div>
+      <div class="box"><div>Games</div><strong id="stGames">0</strong></div>
+      <div class="box"><div>Charges</div><strong id="stCharges">0</strong></div>
+    </div>
+
+    <div class="box">
+      <h3>Settings & Maintenance</h3>
+      <div class="flex">
+        <input id="waNum" placeholder="WhatsApp Number" />
+        <input id="chargePct" type="number" step="0.5" placeholder="Charge %" />
+        <input id="bonusAmt" type="number" placeholder="Daily Bonus" />
+        <select id="maintMode"><option value="off">OFF</option><option value="on">ON</option></select>
+        <input id="maintMsg" placeholder="Maintenance message" />
+        <button onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>Create User</h3>
+      <div class="flex">
+        <input id="nu" placeholder="Username" />
+        <input id="np" type="password" placeholder="Password" />
+        <input id="nc" type="number" value="1000" placeholder="Coins" />
+        <button onclick="createUser()">Create</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>Coin Requests</h3>
+      <table><thead><tr><th>User</th><th>Amount</th><th>Note</th><th>Status</th><th>Action</th></tr></thead><tbody id="reqBody"></tbody></table>
+    </div>
+
+    <div class="box">
+      <h3>Users</h3>
+      <table><thead><tr><th>ID</th><th>User</th><th>Coins</th><th>Status</th><th>Adjust</th><th>Action</th></tr></thead><tbody id="usersBody"></tbody></table>
+    </div>
+
+    <div class="box">
+      <h3>Live Tables</h3>
+      <table><thead><tr><th>Code</th><th>Variant</th><th>Boot</th><th>Pot</th><th>Phase</th><th>Action</th></tr></thead><tbody id="tablesBody"></tbody></table>
+    </div>
+
+    <div class="box">
+      <h3>Create Tournament</h3>
+      <div class="flex">
+        <input id="tTitle" placeholder="Title" />
+        <input id="tFee" type="number" value="200" placeholder="Fee" />
+        <input id="tPrize" type="number" value="2000" placeholder="Prize" />
+        <input id="tMax" type="number" value="10" placeholder="Max" />
+        <input id="tCharge" type="number" value="0" placeholder="Charge %" />
+        <button onclick="createTour()">Create</button>
+      </div>
+      <table><thead><tr><th>Title</th><th>Fee</th><th>Prize</th><th>Players</th><th>Status</th><th>Award Winner</th></tr></thead><tbody id="tourBody"></tbody></table>
+    </div>
+
+    <div class="box">
+      <h3>Change Admin Password</h3>
+      <div class="flex">
+        <input id="curPass" type="password" placeholder="Current Password" />
+        <input id="newPass" type="password" placeholder="New Password (min 6)" />
+        <button onclick="changePass()">Update</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h3>Audit Logs</h3>
+      <table><thead><tr><th>Admin</th><th>Action</th><th>Target</th><th>Details</th><th>Time</th></tr></thead><tbody id="auditBody"></tbody></table>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('tp_admin_token') || '';
+    async function api(url, method='GET', body=null) {
+      const r = await fetch(url, {
+        method,
+        headers: { 'Content-Type':'application/json', Authorization:'Bearer '+token },
+        body: body ? JSON.stringify(body) : null
+      });
+      if (r.status === 401 || r.status === 403) { admLogout(); return null; }
+      return r.json();
+    }
+    async function admLogin() {
+      const username = document.getElementById('admUser').value.trim();
+      const password = document.getElementById('admPass').value;
+      const r = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username,password}) });
+      const d = await r.json();
+      if (!r.ok || !d.token || d.user?.role !== 'admin') { document.getElementById('admErr').innerText = d.error || 'Admin login required'; return; }
+      token = d.token; localStorage.setItem('tp_admin_token', token); showPanel();
+    }
+    function admLogout() { localStorage.removeItem('tp_admin_token'); token=''; location.reload(); }
+    function showPanel() {
+      document.getElementById('loginBox').style.display='none';
+      document.getElementById('panelBox').style.display='block';
+      loadAll();
+    }
+    async function loadAll() {
+      const ov = await api('/api/admin/overview'); if (!ov) return;
+      stUsers.innerText = ov.total_users; stCoins.innerText = ov.total_user_coins; stGames.innerText = ov.total_games; stCharges.innerText = ov.total_charges;
+      if (ov.settings) { waNum.value=ov.settings.whatsapp_number||''; chargePct.value=ov.settings.platform_charge_percent??5; bonusAmt.value=ov.settings.daily_bonus_coins??250; maintMode.value=ov.settings.maintenance_mode||'off'; maintMsg.value=ov.settings.maintenance_message||''; }
+      const reqs = await api('/api/admin/coin-requests');
+      reqBody.innerHTML = (reqs||[]).map(r=>`<tr><td>${r.username}</td><td>${r.amount}</td><td>${r.note||''}</td><td>${r.status}</td><td>${r.status==='pending'?`<button onclick="decideReq(${r.id},'approved')">Approve</button> <button class="danger" onclick="decideReq(${r.id},'rejected')">Reject</button>`:''}</td></tr>`).join('');
+      const users = await api('/api/admin/users');
+      usersBody.innerHTML = (users||[]).map(u=>`<tr><td>${u.id}</td><td>${u.username}</td><td>${u.coins}</td><td>${u.status}</td><td><input id="c_${u.id}" type="number" style="width:80px" placeholder="Amt"><button onclick="adjCoins(${u.id},'add')">+Add</button><button onclick="adjCoins(${u.id},'set')">Set</button></td><td><button class="danger" onclick="setStatus(${u.id},'${u.status==='active'?'blocked':'active'}')">${u.status==='active'?'Block':'Unblock'}</button></td></tr>`).join('');
+      const tables = await api('/api/admin/tables');
+      tablesBody.innerHTML = (tables||[]).map(t=>`<tr><td>${t.code}</td><td>${t.variant}</td><td>${t.boot}</td><td>${t.pot}</td><td>${t.phase}</td><td><button class="danger" onclick="resetTable('${t.code}')">Reset</button></td></tr>`).join('');
+      const tours = await api('/api/admin/tournaments');
+      tourBody.innerHTML = (tours||[]).map(t=>`<tr><td>${t.title}</td><td>${t.joining_fee}</td><td>${t.prize_pool}</td><td>${t.joined_count}/${t.max_players}</td><td>${t.status}</td><td><input id="w_${t.id}" style="width:90px" placeholder="user"><button onclick="awardTour(${t.id})">Award</button></td></tr>`).join('');
+      const logs = await api('/api/admin/audit');
+      auditBody.innerHTML = (logs||[]).map(l=>`<tr><td>${l.admin_username}</td><td>${l.action}</td><td>${l.target}</td><td>${l.details}</td><td>${l.created_at}</td></tr>`).join('');
+    }
+    async function saveSettings(){ alert((await api('/api/admin/settings','POST',{whatsapp_number:waNum.value,platform_charge_percent:chargePct.value,daily_bonus_coins:bonusAmt.value,maintenance_mode:maintMode.value,maintenance_message:maintMsg.value})).message); loadAll(); }
+    async function createUser(){ const r=await api('/api/admin/users','POST',{username:nu.value,password:np.value,coins:nc.value}); alert(r.message||r.error); nu.value=''; np.value=''; loadAll(); }
+    async function decideReq(id,decision){ await api(`/api/admin/coin-requests/${id}/decide`,'POST',{decision}); loadAll(); }
+    async function adjCoins(id,action){ const amount=document.getElementById('c_'+id).value; await api(`/api/admin/users/${id}/coins`,'POST',{amount,action}); loadAll(); }
+    async function setStatus(id,status){ await api(`/api/admin/users/${id}/status`,'POST',{status}); loadAll(); }
+    async function resetTable(code){ await api(`/api/admin/tables/${code}/reset`,'POST'); loadAll(); }
+    async function createTour(){ await api('/api/admin/tournaments','POST',{title:tTitle.value,joining_fee:tFee.value,prize_pool:tPrize.value,max_players:tMax.value,charge_percent:tCharge.value}); tTitle.value=''; loadAll(); }
+    async function awardTour(id){ const winner_username=document.getElementById('w_'+id).value; const r=await api(`/api/admin/tournaments/${id}/award`,'POST',{winner_username}); alert(r.message||r.error); loadAll(); }
+    async function changePass(){ const r=await api('/api/admin/password','POST',{currentPassword:curPass.value,newPassword:newPass.value}); alert(r.message||r.error); }
+    async function downloadBackup(){ const r=await fetch('/api/admin/backup',{headers:{Authorization:'Bearer '+token}}); const blob=await r.blob(); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='teenpatti-backup.json'; a.click(); }
+    if (token) showPanel();
+  </script>
+</body>
+</html>

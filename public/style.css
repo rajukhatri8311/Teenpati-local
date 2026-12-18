@@ -1,0 +1,43 @@
+:root { --bg:#082417; --felt:#0f4a2e; --card:#133827; --gold:#f5c542; --txt:#f4f7f5; --mut:#a7c4b5; --red:#d94848; --green:#22a05b; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+.auth-wrap { min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:16px; }
+.auth-card { width:100%; max-width:380px; background:var(--card); padding:22px; border-radius:16px; border:1px solid rgba(255,255,255,.1); }
+.auth-card input, select { width:100%; padding:12px; margin:8px 0; border-radius:10px; border:1px solid rgba(255,255,255,.16); background:#0b2419; color:var(--txt); font-size:15px; }
+.btn-gold { width:100%; padding:13px; border:0; border-radius:12px; background:var(--gold); color:#151515; font-weight:700; font-size:15px; cursor:pointer; }
+.btn-wa { display:block; text-align:center; margin-top:10px; padding:11px; border-radius:12px; background:var(--green); color:#fff; text-decoration:none; font-weight:600; }
+.sub { color:var(--mut); margin-top:-6px; }
+.err { color:#ff7b7b; min-height:18px; }
+.topbar { position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:#061b11; border-bottom:1px solid rgba(255,255,255,.08); }
+.me-name { font-weight:700; font-size:15px; }
+.coins-pill { color:var(--gold); font-size:13px; }
+.top-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.chip-btn { padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.18); background:#133827; color:#fff; font-size:12px; font-weight:600; cursor:pointer; }
+.chip-btn.danger { background:var(--red); border:0; }
+.tabs { display:flex; gap:6px; padding:10px 14px; }
+.tab { flex:1; padding:10px; border-radius:10px; border:0; background:#102f20; color:var(--mut); font-weight:700; }
+.tab.active { background:var(--gold); color:#111; }
+.tab-panel { padding:0 14px 28px; }
+.table-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+.t-card { background:var(--card); padding:14px; border-radius:14px; border:1px solid rgba(255,255,255,.1); }
+.table-modal { position:fixed; inset:0; z-index:40; background:var(--bg); display:flex; flex-direction:column; }
+.table-top { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#061b11; }
+.felt { flex:1; margin:10px; border-radius:24px; background:radial-gradient(circle,#176b43,#0c3b25); border:3px solid #7d5b24; padding:12px; position:relative; overflow:auto; }
+.pot-box { text-align:center; background:rgba(0,0,0,.35); padding:6px 12px; border-radius:999px; display:inline-block; position:relative; left:50%; transform:translateX(-50%); font-size:13px; }
+.seats-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:14px; }
+.seat { background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.15); border-radius:12px; padding:8px; font-size:12px; }
+.seat.turn { border-color:var(--gold); box-shadow:0 0 0 2px rgba(245,197,66,.4); }
+.seat.folded { opacity:.5; }
+.my-cards-area { padding:4px 12px; }
+.cards-row { display:flex; justify-content:center; gap:8px; min-height:74px; }
+.card-chip { width:54px; height:74px; border-radius:8px; background:#fff; color:#111; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; }
+.card-chip.red { color:#c92a2a; }
+.card-chip.back { background:linear-gradient(135deg,#8b1e24,#420c10); color:#f5c542; }
+.quick-chat { display:flex; gap:6px; padding:0 12px 8px; overflow-x:auto; }
+.quick-chat button { padding:6px 10px; border-radius:999px; border:0; background:#153e2b; color:#fff; font-size:12px; white-space:nowrap; }
+.controls-bar { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:10px 12px 16px; background:#061b11; }
+.controls-bar button { padding:12px 4px; border:0; border-radius:10px; font-weight:800; font-size:12px; color:#fff; }
+.btn-see { background:#2b6cb0; } .btn-chaal { background:#22a05b; } .btn-raise { background:#d97706; } .btn-show { background:#7c3aed; } .btn-pack { background:#c92a2a; }
+.chat-toast { text-align:center; color:var(--gold); font-weight:700; margin-top:8px; min-height:20px; }
+.modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; z-index:60; }
+.list-row { background:var(--card); padding:10px 12px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
