@@ -1,0 +1,23 @@
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0b2e1e; color: #fff; margin: 0; padding: 0; }
+.container { max-width: 1000px; margin: 20px auto; padding: 20px; background: #14422d; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+h1, h2, h3, h4 { color: #ffd700; margin-top: 0; }
+input, select, button { padding: 10px 12px; margin: 5px 0; border-radius: 6px; border: none; font-size: 14px; }
+input, select { width: 100%; box-sizing: border-box; background: #f8fafc; color: #0f172a; }
+button { background: #ffd700; color: #000; font-weight: bold; cursor: pointer; transition: 0.15s; }
+button:hover { background: #e6c200; }
+.btn-danger { background: #ef4444; color: #fff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-muted { background: #64748b; color: #fff; }
+.btn-muted:hover { background: #475569; }
+.card-box { background: #0d3322; padding: 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid #2b6e4e; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat-card { background: #092418; border: 1px solid #2b6e4e; border-radius: 8px; padding: 12px; }
+.stat-val { font-size: 20px; font-weight: bold; color: #ffd700; margin-top: 4px; }
+.flex { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+th, td { border: 1px solid #2b6e4e; padding: 8px; text-align: left; }
+th { background: #092418; color: #ffd700; }
+.playing-card { display: inline-block; background: #fff; color: #0f172a; padding: 10px 14px; margin: 4px; border-radius: 8px; font-weight: bold; font-size: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+.badge-open { background: #16a34a; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+.badge-other { background: #475569; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+.whatsapp-btn { position: fixed; bottom: 20px; right: 20px; background: #25D366; color: #fff; padding: 14px 18px; border-radius: 50px; text-decoration: none; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.45); z-index: 999; }
